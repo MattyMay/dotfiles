@@ -91,7 +91,7 @@ end
 -- ── Language servers (plugins/lsp.lua) ───────────────────────────────────────
 for _, name in ipairs({
   "bashls", "clangd", "cssls", "eslint", "html", "jsonls",
-  "lua_ls", "pyright", "vimls", "vtsls", "vue_ls",
+  "lua_ls", "pyright", "ty", "vimls", "vtsls", "vue_ls",
 }) do
   check("LSP enabled: " .. name, vim.lsp.is_enabled(name))
 end
@@ -149,6 +149,26 @@ check("vue_ls attaches to Vue 3 projects", attaches("vue_ls", vue3_buf))
 check("vtsls attaches to Vue 3 projects", attaches("vtsls", vue3_buf))
 check("vue_ls_vue2 skips Vue 3 projects", not attaches("vue_ls_vue2", vue3_buf))
 check("vtsls_vue2 skips Vue 3 projects", not attaches("vtsls_vue2", vue3_buf))
+
+-- Python projects that configure ty get ty; the rest keep pyright.
+local function python_buffer(files)
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  for name, lines in pairs(files) do
+    vim.fn.writefile(lines, dir .. "/" .. name)
+  end
+  local b = vim.api.nvim_create_buf(true, false)
+  vim.api.nvim_buf_set_name(b, dir .. "/main.py")
+  return b
+end
+local ty_buf = python_buffer({ ["pyproject.toml"] = { "[project]", 'name = "x"', "", "[tool.ty.rules]" } })
+local ty_toml_buf = python_buffer({ ["ty.toml"] = { "[rules]" } })
+local pyright_buf = python_buffer({ ["pyproject.toml"] = { "[project]", 'name = "x"', "", "[tool.pyright]" } })
+check("ty attaches to projects with [tool.ty]", attaches("ty", ty_buf))
+check("ty attaches to projects with ty.toml", attaches("ty", ty_toml_buf))
+check("pyright skips ty projects", not attaches("pyright", ty_buf))
+check("pyright attaches to other projects", attaches("pyright", pyright_buf))
+check("ty skips other projects", not attaches("ty", pyright_buf))
 
 -- LSP keymaps are buffer-local, set on LspAttach; fire just our handler.
 local buf = vim.api.nvim_get_current_buf()

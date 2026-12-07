@@ -9,6 +9,7 @@ local servers = {
   "jsonls",
   "lua_ls",
   "pyright",
+  "ty",
   "vimls",
   "vtsls",
   "vue_ls",
@@ -98,6 +99,32 @@ local function package_root(bufnr, on_dir)
   local root = vim.fs.root(bufnr, "package.json")
   if root then
     on_dir(root)
+  end
+end
+
+-- Whether a buffer's Python project uses ty: its nearest pyproject.toml has a
+-- [tool.ty] table, or it has a ty.toml. Such projects get ty, others pyright.
+local function uses_ty(bufnr)
+  if vim.fs.root(bufnr, "ty.toml") then
+    return true
+  end
+  local root = vim.fs.root(bufnr, "pyproject.toml")
+  return root ~= nil and vim.iter(vim.fn.readfile(root .. "/pyproject.toml")):any(function(line)
+    return line:match("^%[tool%.ty[%].]") ~= nil
+  end)
+end
+
+local function not_ty(bufnr)
+  return not uses_ty(bufnr)
+end
+
+-- A root_dir from a config's root_markers, for wrapping with only_if.
+local function marker_root(markers)
+  return function(bufnr, on_dir)
+    local root = vim.fs.root(bufnr, markers)
+    if root then
+      on_dir(root)
+    end
   end
 end
 
@@ -218,6 +245,24 @@ return {
 
       vim.lsp.config("clangd", {
         cmd = { "clangd", "--query-driver=/usr/bin/g++", "--background-index" },
+      })
+
+      vim.lsp.config("pyright", {
+        root_dir = only_if(not_ty, marker_root(vim.lsp.config.pyright.root_markers)),
+      })
+      -- Prefer the project's own ty, so the editor runs the version the
+      -- project pins; mason's copy is the fallback.
+      vim.lsp.config("ty", {
+        cmd = function(dispatchers, config)
+          local venv_ty = (config.root_dir or "") .. "/.venv/bin/ty"
+          local bin = vim.fn.executable(venv_ty) == 1 and venv_ty or "ty"
+          return vim.lsp.rpc.start({ bin, "server" }, dispatchers, {
+            cwd = config.cmd_cwd,
+            env = config.cmd_env,
+            detached = config.detached,
+          })
+        end,
+        root_dir = only_if(uses_ty, marker_root(vim.lsp.config.ty.root_markers)),
       })
 
       -- Vue: vtsls hosts @vue/typescript-plugin for script blocks. Volar 3's

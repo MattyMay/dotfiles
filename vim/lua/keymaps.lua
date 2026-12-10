@@ -35,11 +35,11 @@ local function leader_guard(mode)
         return vim.api.nvim_feedkeys(keys, 'm', false)
       elseif not prefix then
         -- Swallow the rest of the burst too ("\qf" fails at "q"; don't run "f").
-        while vim.wait(250, function() return vim.fn.getchar(1) ~= 0 end, 10) do
-          keys = keys .. vim.fn.getcharstr()
-        end
-        local typed = vim.fn.keytrans(keys:sub(#(vim.g.mapleader or '\\') + 1))
-        return vim.notify('<leader>' .. typed .. ' is not mapped here', vim.log.levels.WARN)
+        local typed = keys:sub(#(vim.g.mapleader or '\\') + 1)
+        require('swallow').burst(function(eaten)
+          return '<leader>' .. vim.fn.keytrans(typed .. eaten) .. ' is not mapped here'
+        end)
+        return
       end
     end
   end

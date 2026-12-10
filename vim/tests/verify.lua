@@ -80,6 +80,7 @@ check("swapfile disabled", vim.o.swapfile == false)
 
 -- ── Keymaps ──────────────────────────────────────────────────────────────────
 check("<leader>Q clears multicursors", has_map("n", "<leader>Q"))
+check("<leader> guard (unmapped leader seqs warn)", has_map("n", "<leader>"))
 check("<C-h> tmux navigation", has_map("n", "<C-h>"))
 check("<C-\\> NERDTree toggle", has_map("n", "<C-\\>"))
 check("]g next diagnostic", has_map("n", "]g"))

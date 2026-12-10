@@ -3,8 +3,10 @@ local opts = { noremap = true, silent = true }
 
 -- Plugin-specific keymaps live in their specs under lua/plugins/.
 
--- Disable Q (Ex mode)
-map('n', 'Q', '<Nop>', opts)
+-- Clear multicursors (Q adds one; <C-L>, the built-in clear, is tmux navigation)
+map('n', '<leader>Q', function()
+  vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1)
+end, opts)
 
 -- Terminal mode escape
 map('t', '<Esc>', '<C-\\><C-n>', opts)

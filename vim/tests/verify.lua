@@ -79,7 +79,7 @@ check("mouse = a", vim.o.mouse == "a")
 check("swapfile disabled", vim.o.swapfile == false)
 
 -- ── Keymaps ──────────────────────────────────────────────────────────────────
-check("Q is disabled", has_map("n", "Q"))
+check("<leader>Q clears multicursors", has_map("n", "<leader>Q"))
 check("<C-h> tmux navigation", has_map("n", "<C-h>"))
 check("<C-\\> NERDTree toggle", has_map("n", "<C-\\>"))
 check("]g next diagnostic", has_map("n", "]g"))
